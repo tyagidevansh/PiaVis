@@ -1,13 +1,3 @@
-"""
-main.py — Piano Learning Tool entry point.
-
-Keyboard shortcuts (global)
----------------------------
-  F11        Toggle fullscreen
-  Q / Esc    Quit (from menu)
-
-Per-mode controls are listed in each mode's footer.
-"""
 from __future__ import annotations
 import sys
 import queue
@@ -23,7 +13,6 @@ from menu import MenuScreen
 from mode_practice import PracticeMode
 from mode_song import SongMode
 
-# ── Preferred font stack ──────────────────────────────────────────────────────
 _PREF = ["segoeui", "segoe ui", "calibri", "helvetica", "arial"]
 
 
@@ -50,12 +39,10 @@ def _make_fonts(win_h: int) -> dict:
     }
 
 
-# ── Layout ────────────────────────────────────────────────────────────────────
 @dataclass
 class Layout:
     win_w:  int
     win_h:  int
-    # Keyboard geometry
     kb_x:   int
     kb_y:   int
     kb_w:   int
@@ -76,12 +63,10 @@ def _make_layout(win_w: int, win_h: int) -> Layout:
     )
 
 
-# ── Main ──────────────────────────────────────────────────────────────────────
 def main():
     pygame.init()
-    pygame.display.set_caption("Piano Vis  ·  Learning Tool")
+    pygame.display.set_caption("PiaVis  ·  Learning Tool")
 
-    # Start windowed; user can go fullscreen with F11
     WIN_W, WIN_H = 1400, 820
     screen = pygame.display.set_mode((WIN_W, WIN_H), pygame.RESIZABLE)
     clock  = pygame.time.Clock()
@@ -90,7 +75,6 @@ def main():
     layout = _make_layout(WIN_W, WIN_H)
     piano  = PianoKeyboard()
 
-    # Detector
     detector = PitchDetector()
     try:
         detector.start()
@@ -99,10 +83,8 @@ def main():
         pygame.quit()
         sys.exit(1)
 
-    # High scores
     hs = HighScores()
 
-    # State machine
     state: str = "menu"
     screen_obj = MenuScreen(hs)
 
@@ -117,17 +99,14 @@ def main():
         now = time.monotonic()
         w, h = screen.get_size()
 
-        # Drain detector queue — keep newest result only
         try:
             while True:
                 latest_detection = detector.result_queue.get_nowait()
         except queue.Empty:
             pass
 
-        # Compute layout
         layout = _make_layout(w, h)
 
-        # ── Events ────────────────────────────────────────────────────────────
         events = pygame.event.get()
         for e in events:
             if e.type == pygame.QUIT:
@@ -150,11 +129,9 @@ def main():
                 elif e.key in (pygame.K_q, pygame.K_ESCAPE) and state == "menu":
                     running = False
             elif e.type == pygame.VIDEORESIZE:
-                # Recreate fonts when window size changes significantly
                 fonts  = _make_fonts(h)
                 layout = _make_layout(w, h)
 
-        # ── State machine ─────────────────────────────────────────────────────
         action = screen_obj.update(events, dt, latest_detection, now)  # type: ignore[call-arg]
 
         if action == "menu":
@@ -171,14 +148,9 @@ def main():
         screen_obj.draw(screen, fonts, layout, piano, now)
         pygame.display.flip()
 
-    # ── Cleanup ───────────────────────────────────────────────────────────────
     detector.stop()
     pygame.quit()
     sys.exit(0)
-
-
-# ── Compat shim: menu.update() takes (events, dt) not (events, dt, det, now) ─
-# Patch update signatures to a unified interface where unused args are ignored.
 
 _orig_menu_update = MenuScreen.update
 

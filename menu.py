@@ -1,4 +1,3 @@
-"""menu.py — Main menu screen."""
 import math
 import random
 import pygame
@@ -17,28 +16,22 @@ _CARD_H_OFF  = (1.0, 1.0, 1.0)                   # hover additive brightness
 _BORDER_PRAC = (105, 75,  220)
 _BORDER_SONG = (35,  195, 215)
 
-_PREF = ["segoeui", "segoe ui", "calibri", "helvetica", "arial"]
 
-
-def _sf(names, size):
-    for n in names:
-        try:
-            f = pygame.font.SysFont(n, size)
-            if f:
-                return f
-        except Exception:
-            pass
-    return pygame.font.Font(None, size)
-
-
-def _grad_rect(surf, r, c1, c2, vertical=True):
-    for i in range(r.height if vertical else r.width):
-        t = i / max(1, (r.height if vertical else r.width) - 1)
+def _rounded_grad(surf, rect, c1, c2, radius):
+    """Vertical gradient clipped to a rounded rectangle."""
+    w, h = rect.width, rect.height
+    gs = pygame.Surface((w, h), pygame.SRCALPHA)
+    for i in range(h):
+        t = i / max(1, h - 1)
         c = tuple(int(c1[j] + (c2[j] - c1[j]) * t) for j in range(3))
-        if vertical:
-            pygame.draw.line(surf, c, (r.x, r.y + i), (r.x + r.width, r.y + i))
-        else:
-            pygame.draw.line(surf, c, (r.x + i, r.y), (r.x + i, r.y + r.height))
+        pygame.draw.line(gs, (*c, 255), (0, i), (w, i))
+    # Mask to rounded shape
+    mask = pygame.Surface((w, h), pygame.SRCALPHA)
+    mask.fill((0, 0, 0, 0))
+    pygame.draw.rect(mask, (255, 255, 255, 255), (0, 0, w, h), border_radius=radius)
+    gs.blit(mask, (0, 0), special_flags=pygame.BLEND_RGBA_MIN)
+    surf.blit(gs, rect.topleft)
+
 
 
 class _Particle:
@@ -116,9 +109,9 @@ class MenuScreen:
         # Title
         pulse = 0.5 + 0.5 * math.sin(self._t * 0.8)
         f_title = fonts.get("title", fonts["huge"])
-        lbl = f_title.render("Piano Vis", True, _T1)
+        lbl = f_title.render("PiaVis", True, _T1)
         glow_s = pygame.Surface((lbl.get_width() + 40, lbl.get_height() + 20), pygame.SRCALPHA)
-        lbl_g  = f_title.render("Piano Vis", True, (100, 80, 200))
+        lbl_g  = f_title.render("PiaVis", True, (100, 80, 200))
         for dx, dy in ((-2, 0), (2, 0), (0, -2), (0, 2)):
             glow_s.blit(lbl_g, (20 + dx, 10 + dy))
         glow_s.set_alpha(int(80 + 60 * pulse))
@@ -143,14 +136,14 @@ class MenuScreen:
 
         self._draw_card(surf, fonts, self._card_prac, "practice",
                         _CARD_PRAC, _BORDER_PRAC,
-                        "♪  Note Practice",
+                        "Note Practice",
                         ["Play random notes before time", "runs out.  Score builds speed.",
                          "", "Press  1  to start"])
 
         self._draw_card(surf, fonts, self._card_song, "song",
                         _CARD_SONG, _BORDER_SONG,
-                        "♫  Song Learning",
-                        ["Import a MIDI file and play", "along with falling notes.",
+                        "Song Learning",
+                        ["Import a MIDI file and play", "along step-by-step.",
                          "", "Press  2  to start"])
 
         # High score ribbon
@@ -170,20 +163,13 @@ class MenuScreen:
         hover = self._hover == key
         radius = 16
 
-        # Shadow
         sh = pygame.Surface((rect.width + 16, rect.height + 16), pygame.SRCALPHA)
         pygame.draw.rect(sh, (0, 0, 0, 80),
                          (0, 0, sh.get_width(), sh.get_height()), border_radius=radius + 4)
         surf.blit(sh, (rect.x - 8, rect.y + 8))
 
-        # Card body gradient
-        _grad_rect(surf, rect, grad_colors[0], grad_colors[1])
+        _rounded_grad(surf, rect, grad_colors[0], grad_colors[1], radius)
 
-        # Inner highlight (top rim)
-        hi = pygame.Rect(rect.x + 2, rect.y + 2, rect.width - 4, 3)
-        pygame.draw.rect(surf, (255, 255, 255), hi, border_radius=2)
-
-        # Hover glow
         if hover:
             gs = pygame.Surface((rect.width + 28, rect.height + 28), pygame.SRCALPHA)
             pygame.draw.rect(gs, (*border_col, 70),

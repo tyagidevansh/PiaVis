@@ -28,15 +28,8 @@ def _note_name(midi: int) -> str:
 
 
 def _build_pool(score: int) -> list[int]:
-    if score < 5:                                        # Level 1: naturals, C4–B4
-        rng, semi = range(60, 72), _NATURAL
-    elif score < 15:                                     # Level 2: naturals, C3–B5
-        rng, semi = range(48, 84), _NATURAL
-    elif score < 30:                                     # Level 3: all, C3–B5
-        rng, semi = range(48, 84), _ALL_SEMI
-    else:                                                # Level 4: full keyboard
-        rng, semi = range(_MIDI_MIN, _MIDI_MAX + 1), _ALL_SEMI
-    return [m for m in rng if (m % 12) in semi]
+    """All 61 keys from the very start — no gating."""
+    return list(range(_MIDI_MIN, _MIDI_MAX + 1))
 
 
 def _timer_color(frac: float) -> Tuple[int, int, int]:
@@ -71,7 +64,7 @@ class _Flash:
 class PracticeMode:
     _TIMER_START = 5.0
     _TIMER_MIN   = 1.5
-    _TIMER_STEP  = 0.12
+    _TIMER_STEP  = 0.03   # shrinks very slowly: ~116 correct notes to reach minimum
     _AGREE_FRAMES = 2      # consecutive matching detections to accept
     _COOLDOWN    = 0.35    # s after correct before next note registered
     _TOLERANCE   = 1       # ± semitones
@@ -201,12 +194,10 @@ class PracticeMode:
         surf.blit(best_lbl, (w - best_lbl.get_width() - 20,
                               (hud_h - best_lbl.get_height()) // 2))
 
-        # Level badge
-        lvl = (1 if self._score < 5 else 2 if self._score < 15
-               else 3 if self._score < 30 else 4)
-        lv_lbl = fonts["small"].render(f"Level {lvl}", True, _PURPLE)
-        surf.blit(lv_lbl, (w // 2 - lv_lbl.get_width() // 2,
-                            (hud_h - lv_lbl.get_height()) // 2))
+        # Speed indicator (how many seconds per note right now)
+        spd_lbl = fonts["small"].render(f"{self._timer_max:.1f} s / note", True, _PURPLE)
+        surf.blit(spd_lbl, (w // 2 - spd_lbl.get_width() // 2,
+                             (hud_h - spd_lbl.get_height()) // 2))
 
         content_top = hud_h + 8
         content_bot = layout.kb_y - 8
@@ -249,11 +240,8 @@ class PracticeMode:
 
         # Streak display
         if self._streak >= 3:
-            streak_txt = f"🔥  {self._streak}  streak"
-            try:
-                s_lbl = fonts["med"].render(streak_txt, True, (255, 160, 40))
-            except Exception:
-                s_lbl = fonts["med"].render(f"{self._streak}x streak", True, (255, 160, 40))
+            s_lbl = fonts["med"].render(
+                f"{self._streak}x streak!", True, (255, 160, 40))
             surf.blit(s_lbl, (w // 2 - s_lbl.get_width() // 2, bar_y + bar_h + 12))
 
         # ── Keyboard ──────────────────────────────────────────────────────────
@@ -292,7 +280,7 @@ class PracticeMode:
 
         # New best
         if self._is_new_best:
-            nb = fonts["med"].render("🏆  New personal best!", True, _GREEN)
+            nb = fonts["med"].render("New personal best!", True, _GREEN)
             surf.blit(nb, (cx - nb.get_width() // 2,
                            panel.y + 24 + go.get_height() + 12 + sc.get_height() + 14))
 

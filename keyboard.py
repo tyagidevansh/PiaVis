@@ -1,8 +1,3 @@
-"""
-keyboard.py — 61-key piano keyboard widget for pygame.
-Range: C2 (MIDI 36) to C7 (MIDI 96).
-Supports dynamic resize (call resize() before draw()).
-"""
 import math
 import pygame
 from typing import Dict, List, Optional, Tuple
